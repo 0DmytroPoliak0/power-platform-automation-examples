@@ -1,0 +1,206 @@
+{
+  "triggers": {
+    "When_a_new_response_is_submitted": {
+      "type": "OpenApiConnectionWebhook",
+      "operationId": "CreateFormWebhook",
+      "connector": "shared_microsoftforms",
+      "parameters": {
+        "form_id": "<configure in development environment>"
+      }
+    }
+  },
+  "actions": {
+    "Send_an_email_(V2)": {
+      "type": "OpenApiConnection",
+      "runAfter": {
+        "Compose": [
+          "Succeeded"
+        ]
+      },
+      "operationId": "SendEmailV2",
+      "connector": "shared_office365",
+      "parameters": {
+        "emailMessage/To": "@outputs('Get_response_details')?['body/responder']",
+        "emailMessage/Subject": "<configure in development environment>",
+        "emailMessage/Body": "<configure in development environment>",
+        "emailMessage/Importance": "Normal"
+      }
+    },
+    "Get_response_details": {
+      "type": "OpenApiConnection",
+      "runAfter": {},
+      "operationId": "GetFormResponseById",
+      "connector": "shared_microsoftforms",
+      "parameters": {
+        "form_id": "<configure in development environment>",
+        "response_id": "@triggerOutputs()?['body/resourceData/responseId']"
+      }
+    },
+    "Condition": {
+      "type": "If",
+      "runAfter": {
+        "Start_and_wait_for_an_approval": [
+          "Succeeded"
+        ]
+      },
+      "expression": {
+        "and": [
+          {
+            "equals": [
+              "@outputs('Start_and_wait_for_an_approval')?['body/outcome']",
+              "Approve"
+            ]
+          }
+        ]
+      },
+      "actions": {
+        "For_each": {
+          "type": "Foreach",
+          "foreach": "@outputs('Start_and_wait_for_an_approval')?['body/responses']",
+          "actions": {
+            "Send_an_email_(V2)_2": {
+              "type": "OpenApiConnection",
+              "runAfter": {
+                "Create_HTML_table": [
+                  "Succeeded"
+                ]
+              },
+              "operationId": "SendEmailV2",
+              "connector": "shared_office365",
+              "parameters": {
+                "emailMessage/To": "@outputs('Get_response_details')?['body/SampleField']",
+                "emailMessage/Subject": "<configure in development environment>",
+                "emailMessage/Body": "<configure in development environment>",
+                "emailMessage/Cc": "@outputs('Get_response_details')?['body/SampleField']",
+                "emailMessage/Importance": "Normal"
+              }
+            },
+            "Create_HTML_table": {
+              "type": "Table",
+              "runAfter": {
+                "Compose_1": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Compose_1": {
+              "type": "Compose",
+              "runAfter": {
+                "Get_item": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Get_item": {
+              "type": "OpenApiConnection",
+              "operationId": "GetItem",
+              "connector": "shared_sharepointonline",
+              "parameters": {
+                "dataset": "<configure in development environment>",
+                "table": "<configure in development environment>",
+                "id": "@outputs('Create_item')?['body/ID']"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "actions": {
+          "Send_an_email_(V2)_3": {
+            "type": "OpenApiConnection",
+            "operationId": "SendEmailV2",
+            "connector": "shared_office365",
+            "parameters": {
+              "emailMessage/To": "@outputs('Get_response_details')?['body/SampleField']",
+              "emailMessage/Subject": "<configure in development environment>",
+              "emailMessage/Body": "<configure in development environment>",
+              "emailMessage/Importance": "Normal"
+            }
+          }
+        }
+      }
+    },
+    "Start_and_wait_for_an_approval": {
+      "type": "OpenApiConnectionWebhook",
+      "runAfter": {
+        "Send_an_email_(V2)": [
+          "Succeeded"
+        ]
+      },
+      "operationId": "StartAndWaitForAnApproval",
+      "connector": "shared_approvals",
+      "parameters": {
+        "approvalType": "<configure in development environment>",
+        "WebhookApprovalCreationInput/responseOptions": [
+          "Approve",
+          "<configure in development environment>"
+        ],
+        "WebhookApprovalCreationInput/title": "<configure in development environment>",
+        "WebhookApprovalCreationInput/assignedTo": "@outputs('Get_response_details')?['body/SampleField']",
+        "WebhookApprovalCreationInput/details": "<configure in development environment>",
+        "WebhookApprovalCreationInput/itemLink": "<configure in development environment>",
+        "WebhookApprovalCreationInput/enableNotifications": true,
+        "WebhookApprovalCreationInput/enableReassignment": true
+      }
+    },
+    "Create_item": {
+      "type": "OpenApiConnection",
+      "runAfter": {
+        "Get_response_details": [
+          "Succeeded"
+        ]
+      },
+      "operationId": "PostItem",
+      "connector": "shared_sharepointonline",
+      "parameters": {
+        "dataset": "<configure in development environment>",
+        "table": "<configure in development environment>",
+        "item/Title": "@triggerOutputs()?['body/resourceData/responseId']",
+        "item/PleaseIdentifyYourself/Claims": "@outputs('Get_response_details')?['body/SampleField']",
+        "item/Inputyoursupervisoremail/Claims": "@outputs('Get_response_details')?['body/SampleField']",
+        "item/Priorityofyourrequest/Value": "@outputs('Get_response_details')?['body/SampleField']",
+        "item/Enterthedateofassessment": "@outputs('Get_response_details')?['body/SampleField']",
+        "item/AssessmentName": "@outputs('Get_response_details')?['body/SampleField']",
+        "item/Entersitelocation/Value": "@outputs('Get_response_details')?['body/SampleField']",
+        "item/Ratings": "@outputs('Get_response_details')?['body/SampleField']"
+      }
+    },
+    "Compose": {
+      "type": "Compose",
+      "runAfter": {
+        "Get_items_1": [
+          "Succeeded"
+        ]
+      }
+    },
+    "Get_lists": {
+      "type": "OpenApiConnection",
+      "runAfter": {
+        "Create_item": [
+          "Succeeded"
+        ]
+      },
+      "operationId": "GetTables",
+      "connector": "shared_sharepointonline",
+      "parameters": {
+        "dataset": "<configure in development environment>"
+      }
+    },
+    "Get_items_1": {
+      "type": "OpenApiConnection",
+      "runAfter": {
+        "Get_lists": [
+          "Succeeded"
+        ]
+      },
+      "operationId": "GetItems",
+      "connector": "shared_sharepointonline",
+      "parameters": {
+        "dataset": "<configure in development environment>",
+        "table": "<configure in development environment>",
+        "view": "<configure in development environment>",
+        "folderPath": "<configure in development environment>"
+      }
+    }
+  }
+}

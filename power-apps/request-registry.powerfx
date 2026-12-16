@@ -1,0 +1,28 @@
+// Screen.OnVisible
+NewForm(RequestForm)
+
+// RequestForm.DefaultMode
+FormMode.New
+
+// RequestForm.DataSource
+'Demo Requests'
+
+// ProjectPicker.Items
+Sort('Demo Projects', Title, SortOrder.Ascending)
+
+// SitePicker.Items
+Sort('Demo Sites', Title, SortOrder.Ascending)
+
+// SubmitButton.OnSelect
+If(
+    RequestForm.Valid,
+    SubmitForm(RequestForm),
+    Notify("Complete the required fields.", NotificationType.Warning)
+)
+
+// RequestForm.OnSuccess
+Notify("Request submitted.", NotificationType.Success);
+NewForm(RequestForm)
+
+// RequestForm.OnFailure
+Notify(RequestForm.Error, NotificationType.Error)

@@ -1,0 +1,148 @@
+{
+  "triggers": {
+    "Recurrence": {
+      "type": "Recurrence",
+      "recurrence": {
+        "frequency": "Day",
+        "interval": 1
+      }
+    }
+  },
+  "actions": {
+    "Main": {
+      "type": "Scope",
+      "runAfter": {},
+      "actions": {
+        "GetContactLists": {
+          "type": "OpenApiConnection",
+          "operationId": "GetItems",
+          "connector": "shared_sharepointonline",
+          "parameters": {
+            "dataset": "<configure in development environment>",
+            "table": "<configure in development environment>"
+          }
+        },
+        "ForEachList": {
+          "type": "Foreach",
+          "runAfter": {
+            "GetContactLists": [
+              "Succeeded"
+            ]
+          },
+          "foreach": "@outputs('GetContactLists')?['body/value']",
+          "actions": {
+            "SiteURL": {
+              "type": "Compose"
+            },
+            "ListName": {
+              "type": "Compose",
+              "runAfter": {
+                "SiteURL": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "GetSpecificContactList": {
+              "type": "OpenApiConnection",
+              "runAfter": {
+                "ListName": [
+                  "Succeeded"
+                ]
+              },
+              "operationId": "GetItems",
+              "connector": "shared_sharepointonline",
+              "parameters": {
+                "dataset": "@outputs('SiteURL')",
+                "table": "@outputs('ListName')"
+              }
+            },
+            "ForEachContactItems": {
+              "type": "Foreach",
+              "runAfter": {
+                "GetSpecificContactList": [
+                  "Succeeded"
+                ]
+              },
+              "foreach": "@outputs('GetSpecificContactList')?['body/value']",
+              "actions": {
+                "UserName": {
+                  "type": "Compose"
+                },
+                "UserDepartment": {
+                  "type": "Compose",
+                  "runAfter": {
+                    "UserName": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "UserEmail": {
+                  "type": "Compose",
+                  "runAfter": {
+                    "UserDepartment": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "UserJobTitle": {
+                  "type": "Compose",
+                  "runAfter": {
+                    "UserEmail": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Update_item": {
+                  "type": "OpenApiConnection",
+                  "runAfter": {
+                    "Get_user_profile_(V2)": [
+                      "Succeeded"
+                    ]
+                  },
+                  "operationId": "PatchItem",
+                  "connector": "shared_sharepointonline",
+                  "parameters": {
+                    "dataset": "@outputs('SiteURL')",
+                    "table": "@outputs('ListName')",
+                    "id": "<configure in development environment>",
+                    "item": {
+                      "FHContactDepartment": "<configure in development environment>",
+                      "FHContactEmail": "<configure in development environment>",
+                      "FHContactJobTitle": "<configure in development environment>",
+                      "FHContactFax": "<configure in development environment>",
+                      "FHContactMobilePhone": "<configure in development environment>",
+                      "FHContactPicture": "<configure in development environment>",
+                      "FHContactPrimaryWorkSite": "<configure in development environment>",
+                      "FHContactWorkPhone": "<configure in development environment>"
+                    }
+                  }
+                },
+                "Get_user_profile_(V2)": {
+                  "type": "OpenApiConnection",
+                  "runAfter": {
+                    "Picture": [
+                      "Succeeded"
+                    ]
+                  },
+                  "operationId": "UserProfile_V2",
+                  "connector": "shared_office365users",
+                  "parameters": {
+                    "id": "@outputs('UserEmail')"
+                  }
+                },
+                "Picture": {
+                  "type": "Compose",
+                  "runAfter": {
+                    "UserJobTitle": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
